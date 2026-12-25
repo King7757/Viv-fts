@@ -1,0 +1,25 @@
+name: FTS Scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 13 * * 1-5"   # 7:00 PM IST
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests
+      - run: python fts.py eod
+      - run: python fts.py setup
+      - run: TZ=Asia/Kolkata date "+%d %b %Y %H:%M IST" > updated.txt
+      - run: |
+          git config user.name "fts-bot"
+          git config user.email "fts-bot@users.noreply.github.com"
+          git add eod.csv watchlist.csv ca_review.csv insufficient_history.csv updated.txt
+          git commit -m "scan results" || exit 0
+          git push
