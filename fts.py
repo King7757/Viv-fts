@@ -113,6 +113,28 @@ def scan(mode):
     print(res.to_string(index=False) if rows else "No matches")
     print(f"Not evaluated (<252 bars): {len(short)} | Corporate-action review: {len(review)}")
 
+CHECK = ["AETHER", "DATAPATTNS", "GMMPFAUDLR"]   # compare with Chartink
+
+def why():
+    eq = set(csv(fetch(BASE + "/content/equities/EQUITY_L.csv"))["SYMBOL"])
+    fo = set(csv(fetch(BASE + "/content/fo/fo_mktlots.csv"))["SYMBOL"])
+    data = history()
+    for sym in CHECK:
+        print("\n=== WHY:", sym, "===")
+        if sym not in eq: print("Not in EQUITY_L")
+        if sym in fo: print("EXCLUDED: F&O stock")
+        d = data[data.sym == sym].sort_values("date").reset_index(drop=True)
+        if len(d) < 2: print("No EQ/BE/BZ rows"); continue
+        d, bad = adjust(sym, d)
+        print("bars:", len(d), "| last:", d.date.iat[-1].date(),
+              "| CA review:", [str(x.date()) for x in bad])
+        i = len(d) - 2
+        cond, pivot = setup_conditions(d, i)
+        cond = {1: d.h.iat[-1] > pivot, **cond}
+        if i + 1 < 252: print("Under 252 bars: not evaluated by scan")
+        print("high", d.h.iat[-1], "| pivot", pivot)
+        print("FAILED:", [n for n, ok in cond.items() if not ok] or "none")
+
 def live(poll=60):
     import yfinance as yf            # unofficial, may be delayed
     w = pd.read_csv("watchlist.csv")
@@ -144,4 +166,7 @@ def live(poll=60):
 
 if __name__ == "__main__":
     m = sys.argv[1] if len(sys.argv) > 1 else "setup"
-    live() if m == "live" else scan(m)
+    if m == "live": live()
+    else:
+        scan(m)
+        if m == "eod": why()
