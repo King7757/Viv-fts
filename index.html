@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V.I.V FTS Scanner</title><style>
+body{background:#0b0e13;color:#e6e6e6;font:13px 'Space Mono',monospace;margin:0;padding:12px}h1,h2{color:#2ee6a6;font-size:16px}
+div{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #222;padding:6px;text-align:right}td:first-child,th:first-child{text-align:left}</style></head><body>
+<h1>V.I.V · Follow Through Breakout</h1><p id="st"></p>
+<h2>Breakouts (daily candle)</h2><div id="eod"></div>
+<h2>Next session watchlist</h2><div id="watchlist"></div>
+<h2>Corporate action review</h2><div id="ca_review"></div>
+<h2>Not evaluated (under 252 bars)</h2><div id="insufficient_history"></div>
+<script>
+async function show(n){
+  const el=document.getElementById(n);
+  try{
+    const r=await fetch(n+'.csv?t='+Date.now());if(!r.ok)throw 0;
+    const t=(await r.text()).trim().split(/\r?\n/);
+    if(t.length<2){el.textContent='No rows';return}
+    el.innerHTML='<table>'+t.map((l,i)=>'<tr>'+l.split(',').map(c=>(i?'<td>':'<th>')+c.replace(/[<&]/g,'')).join('')).join('')+'</table>';
+  }catch(e){el.textContent='No result file yet'}
+}
+async function load(){
+  ['eod','watchlist','ca_review','insufficient_history'].forEach(show);
+  try{const r=await fetch('updated.txt?t='+Date.now());document.getElementById('st').textContent=r.ok?'Last run: '+await r.text():'Not run yet'}catch(e){}
+}
+load();setInterval(load,300000);
+</script></body></html>
